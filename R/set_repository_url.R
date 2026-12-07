@@ -1,0 +1,11 @@
+args <- commandArgs(trailingOnly=TRUE)
+if (length(args)!=1 || !grepl("^https://github[.]com/[^/]+/[^/]+/?$",args[1]))
+  stop("Usage: Rscript R/set_repository_url.R https://github.com/OWNER/REPO")
+path <- "report/final_report.qmd"
+if (!file.exists(path)) stop("Run from project root.")
+x <- readLines(path,warn=FALSE)
+key <- grep('^repo-url: ',x)
+if (length(key)!=1) stop("Expected exactly one repo-url metadata field.")
+x[key] <- sprintf('repo-url: "%s"',sub("/$","",args[1]))
+writeLines(x,path,useBytes=TRUE)
+cat("Updated repository URL. Rerender report/final_report.qmd.\n")

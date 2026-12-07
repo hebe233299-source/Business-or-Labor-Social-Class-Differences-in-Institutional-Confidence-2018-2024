@@ -1,0 +1,156 @@
+---
+format:
+  pdf:
+    pdf-engine: xelatex
+    documentclass: article
+    papersize: letter
+    fontsize: 9pt
+    geometry: margin=0.7in
+    include-in-header:
+      text: |
+        \renewcommand{\arraystretch}{0.90}
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+\begin{center}
+\large\textbf{Supplementary Appendix}\\[0.25em]
+\normalsize Business or Labor? Social Class Differences in Institutional Confidence, 2018–2024\\
+Xinyi Hu
+\end{center}
+
+The tables below are generated from the R analysis. Estimates are descriptive; confidence intervals (CI) use the GSS variance strata and primary sampling units. Percentage-point differences are marked “pp.”
+
+```{r}
+show_csv <- function(path,digits=2,cols=NULL) {
+ x <- read.csv(path,check.names=FALSE)
+ if (!is.null(cols)) x <- x[,cols,drop=FALSE]
+ if ("institution" %in% names(x)) x$institution <- c(
+   bus="Major companies",labor="Organized labor",labory="Labor unions wording")[x$institution]
+ if ("analysis" %in% names(x)) x$analysis <- c(
+   four_class="Four classes",alternate_labor_wording="Alternate wording")[x$analysis]
+ if ("contrast" %in% names(x)) {
+   x$contrast <- sub("^class_gap_change_2018_2024$","Class-gap change, 2018-24",x$contrast)
+   x$contrast <- sub("^class_gap_","Class gap, ",x$contrast)
+ }
+ if ("term" %in% names(x)) {
+   x$term <- gsub("year2022:class_groupLower/working","2022 x lower/working",x$term,fixed=TRUE)
+   x$term <- gsub("year2024:class_groupLower/working","2024 x lower/working",x$term,fixed=TRUE)
+   x$term <- gsub("year2022","2022 vs 2018",x$term,fixed=TRUE)
+   x$term <- gsub("year2024","2024 vs 2018",x$term,fixed=TRUE)
+   x$term <- gsub("class_groupLower/working","Lower/working class",x$term,fixed=TRUE)
+   x$term <- gsub("labor_status","Labor status: ",x$term,fixed=TRUE)
+   x$term <- gsub("sexFemale","Female",x$term,fixed=TRUE)
+   x$term <- gsub("education","Education (years)",x$term,fixed=TRUE)
+   x$term <- gsub("age","Age (years)",x$term,fixed=TRUE)
+   x$term <- gsub("|"," / ",x$term,fixed=TRUE)
+ }
+ if ("p" %in% names(x)) x$p <- ifelse(x$p<0.001,"<0.001",sprintf("%.3f",x$p))
+ nums <- vapply(x,is.numeric,logical(1))
+ x[nums] <- lapply(x[nums],function(z) round(z,digits))
+ pretty <- c(institution="Institution",year="Year",class_group="Class group",
+   n="n",great_deal="Great deal (%)",only_some="Only some (%)",
+   hardly_any="Hardly any (%)",low_se="SE (pp)",low_lwr="CI low (%)",
+   low_upr="CI high (%)",contrast="Contrast",estimate_pp="Estimate (pp)",
+   se_pp="SE (pp)",lwr_pp="CI low (pp)",upr_pp="CI high (pp)",p="p",
+   probability="Probability",se="SE",lwr="CI low",upr="CI high",
+   term="Term",estimate="Estimate",analysis="Analysis",group="Group",
+   low_pct="Low confidence (%)",converged="Converged",
+   interaction_F="Interaction F",df1="df1",df2="df2",
+   interaction_p="Interaction p",
+   hardly_any.bus="Companies (%)",hardly_any.labor="Labor (%)",
+   companies_minus_labor_pp="Companies - labor (pp)")
+ names(x) <- ifelse(names(x) %in% names(pretty),pretty[names(x)],names(x))
+ knitr::kable(x,format="latex",booktabs=TRUE,longtable=TRUE,escape=TRUE,linesep="")
+}
+```
+
+## A1. Outcome coverage and sample selection
+
+The “inapplicable” code includes questionnaire assignment and other routing; in 2024 the original CONLABOR wording was assigned to Form 1. “Regression n” additionally requires complete age, education, sex, and labor-force status.
+
+```{r}
+x <- read.csv("../tables/sample_audit.csv")
+x <- x[,c("institution","year","total_core","valid_outcome","not_asked_or_inapplicable")]
+x$institution <- c(bus="Major companies",labor="Organized labor")[x$institution]
+names(x) <- c("Institution","Year","Core n","Valid n","IAP n")
+knitr::kable(x,format="latex",booktabs=TRUE,linesep="")
+```
+
+```{r}
+x <- read.csv("../tables/sample_audit.csv")
+x <- x[,c("institution","year","dont_know","no_answer","skipped_web","valid_class_among_outcome","descriptive_n","regression_n")]
+x$institution <- c(bus="Major companies",labor="Organized labor")[x$institution]
+names(x) <- c("Institution","Year","DK","NA","Web skip","Class n","Descr n","Model n")
+knitr::kable(x,format="latex",booktabs=TRUE,linesep="")
+```
+
+## A2. Full weighted confidence distributions
+
+Here, n is unweighted. The standard errors and 95% confidence intervals in the second table refer to the “hardly any” percentage.
+
+```{r}
+show_csv("../tables/weighted_descriptive.csv",2,
+ c("institution","year","class_group","n","great_deal","only_some","hardly_any"))
+```
+
+```{r}
+show_csv("../tables/weighted_descriptive.csv",2,
+ c("institution","year","class_group","low_se","low_lwr","low_upr"))
+```
+
+![Full three-category distributions, weighted by WTSSNRPS.](../figures/three_category_distributions.pdf){width=100%}
+
+## A3. Design-based descriptive contrasts
+
+```{r}
+show_csv("../tables/descriptive_contrasts.csv",2)
+```
+
+Cross-institution differences compare survey estimates from potentially different respondent samples and should not be read as within-person differences.
+
+```{r}
+show_csv("../tables/cross_institution_estimate_differences.csv",2)
+```
+
+## A4. Survey-weighted logistic models
+
+Coefficients are on the log-odds scale. The main report interprets standardized probabilities instead.
+
+```{r}
+show_csv("../tables/model_diagnostics.csv",3)
+```
+
+```{r}
+show_csv("../tables/regression_coefficients.csv",3)
+```
+
+\newpage
+
+## A5. Standardized probabilities and contrasts
+
+WTSSNRPS was normalized to equal total weight in each full wave before complete-case selection. Both models use the same fixed weighted covariate distribution of core respondents with complete model covariates. Year shares in that target need not remain equal after exclusions. Delta-method intervals use each model's survey-design-adjusted coefficient covariance matrix and treat the target distribution as fixed.
+
+```{r}
+show_csv("../tables/adjusted_probabilities.csv",3)
+```
+
+```{r}
+show_csv("../tables/adjusted_contrasts.csv",3)
+```
+
+## A6. Sensitivity checks
+
+Four-class cells, especially upper class in 2024 CONLABOR, are small. The alternate 2024 “labor unions” wording was assigned by form and was not combined with the original trend outcome.
+
+```{r}
+show_csv("../tables/sensitivity_results.csv",2)
+```
+
+The ordinal proportional-odds models retain all three responses; positive year coefficients indicate movement toward less confidence relative to 2018, conditional on covariates. These are supplementary because the proportional-odds assumption was not formally tested.
+
+```{r}
+show_csv("../tables/ordinal_sensitivity_coefficients.csv",3)
+```

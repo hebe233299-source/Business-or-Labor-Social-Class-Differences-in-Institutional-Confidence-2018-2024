@@ -1,0 +1,74 @@
+---
+format:
+  pdf:
+    pdf-engine: xelatex
+    documentclass: article
+    papersize: letter
+    fontsize: 11pt
+    geometry: margin=0.75in
+    colorlinks: true
+    fig-pos: H
+    tbl-pos: H
+execute:
+  echo: false
+  warning: false
+  message: false
+repo-url: "https://github.com/hebe233299-source/Business-or-Labor-Social-Class-Differences-in-Institutional-Confidence-2018-2024"
+---
+
+\begin{center}
+\large\textbf{Business or Labor? Social Class Differences in Institutional Confidence, 2018–2024}\\[0.35em]
+\normalsize Xinyi Hu · STATS 506 Final Project
+\end{center}
+
+## Introduction
+
+Major companies and organized labor represent different sides of employment relationships, and public confidence in these institutions may not move together. People who identify with different social classes may also evaluate them differently. Using three waves of the General Social Survey (GSS), this study examines whether confidence in major companies and organized labor changed differently between 2018 and 2024 and whether these changes varied by self-identified social class.
+
+## Data and methods
+
+I analyzed the 2018, 2022, and 2024 core cross sections in NORC's GSS 1972–2024 cumulative file, Release 3a. Low confidence was coded as 1 for “hardly any” and 0 for “only some” or “a great deal.” Lower and working class were combined, as were middle and upper class. Outcome-specific valid response counts for major companies were 1,528, 2,318, and 2,139; for organized labor, 1,488, 2,276, and 1,060.
+
+Percentages use WTSSNRPS; standard errors account for variance strata and primary sampling units. Separate survey-weighted logistic models included categorical year, class, their interaction, age, education, sex, and labor-force status. Weights were normalized to equal totals in each full wave before selecting complete cases. Both models' predicted probabilities use the same fixed weighted covariate distribution of respondents with complete covariates; its year shares need not remain equal after exclusions. Confidence intervals use a delta method with each model's survey-design-adjusted coefficient covariance matrix, treating the target distribution as fixed. Missing and inapplicable responses were excluded.
+
+## Results
+
+**Table 1. Weighted prevalence of low confidence (%) by institution and self-identified class**
+
+```{r}
+dd <- read.csv("../tables/weighted_descriptive.csv")
+cc <- read.csv("../tables/descriptive_contrasts.csv")
+insts <- c(bus="Major companies",labor="Organized labor")
+rows <- list()
+for (i in names(insts)) {
+  for (g in c("Lower/working","Middle/upper")) {
+    q <- dd[dd$institution==i & dd$class_group==g,]
+    q <- q[match(c(2018,2022,2024),q$year),]
+    rows[[length(rows)+1]] <- c(insts[i],g,sprintf("%.1f",q$hardly_any),
+      sprintf("%+.1f",q$hardly_any[3]-q$hardly_any[1]))
+  }
+  q <- cc[cc$institution==i & cc$contrast %in% paste0("class_gap_",c(2018,2022,2024)),]
+  q <- q[match(paste0("class_gap_",c(2018,2022,2024)),q$contrast),]
+  rows[[length(rows)+1]] <- c(insts[i],"Class gap",sprintf("%+.1f",q$estimate_pp),
+    sprintf("%+.1f",q$estimate_pp[3]-q$estimate_pp[1]))
+}
+tab <- as.data.frame(do.call(rbind,rows))
+names(tab) <- c("Institution","Group / contrast","2018","2022","2024","Change, 2018-24")
+knitr::kable(tab,format="latex",booktabs=TRUE,escape=TRUE)
+```
+
+*Note.* Low confidence means “hardly any.” Percentages use valid responses with a valid class group; class gaps and changes are percentage points. Class gap = lower/working minus middle/upper. The corresponding valid response sample sizes are given above; full denominators and confidence intervals appear in the appendix.
+
+Low confidence in major companies rose from 17.9% to 30.2% in the lower/working group (+12.3 percentage points) and from 10.5% to 18.3% in the middle/upper group (+7.8 points). The unadjusted class gap was 7.4 points in 2018 and 11.9 points in 2024, but its 4.5-point increase was imprecise (95% CI: −1.4 to 10.4). For organized labor, low confidence rose from 21.7% to 25.1% in the lower/working group and from 19.9% to 22.0% in the middle/upper group. Its class-gap change was 1.4 points (95% CI: −6.9 to 9.6), also inconclusive.
+
+![Adjusted low-confidence probability with design-adjusted 95% confidence intervals.](../figures/adjusted_probabilities.pdf){#fig-main width=91%}
+
+Adjustment left the main pattern broadly similar. For major companies, the standardized 2018–2024 rise was 11.1 points (95% CI: 6.2 to 16.0) in the lower/working group and 8.3 points (3.8 to 12.8) in the middle/upper group. The adjusted class-gap change was 2.8 points (−3.3 to 8.9); the joint year-by-class test gave $p=0.370$. For organized labor, adjusted rises were 2.3 and 2.0 points, respectively, with intervals spanning zero; the adjusted class-gap change was 0.3 points (−7.9 to 8.5; joint interaction $p=0.575$).
+
+## Discussion and conclusion
+
+Between 2018 and 2024, low confidence in major companies rose more than low confidence in organized labor in both class groups. The rise for companies was largest among lower/working-class respondents, but the data do not show clearly that the class gap widened. These cross-institution comparisons are descriptive rather than formal statistical tests. In 2024, the original “organized labor” item appeared on one form only (1,060 valid responses); the alternate “labor unions” wording gave a different middle/upper estimate. Four-class upper-group cells were sparse. Supplementary ordinal models supported a 2024 shift toward lower confidence in companies but gave little evidence of a comparable shift for labor; their proportional-odds assumption was not formally tested. The survey does not follow individuals; class is self-reported, coverage and mode changed, and complete-case selection may matter. These are descriptive associations, not causal effects.
+
+## Data and code
+
+Davern, M., Bautista, R., Freese, J., Herd, P., & Morgan, S. L. *General Social Survey 1972–2024*, Release 3a and codebook (NORC, 2026): [data](https://gss.norc.org/get-the-data/stata.html), [documentation](https://gss.norc.org/get-documentation.html). Analyses were run in R with the survey package; code is available in the [project repository]({{< meta repo-url >}}).

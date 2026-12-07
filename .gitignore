@@ -1,0 +1,17 @@
+data/raw/*
+data/processed/*
+report/*.pdf
+report/*.knit.md
+*.zip
+.Rhistory
+.RData
+.quarto/
+*_files/
+*.aux
+*.log
+*.tex
+.DS_Store
+.Rproj.user/
+.Renviron
+.env
+.env.*
